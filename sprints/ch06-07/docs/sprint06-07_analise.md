@@ -1,208 +1,169 @@
-# Sprint 6 — Fine-Tuning para Tarefas Específicas
+# Sprint 6 e 7: Fine-Tuning para Tarefas Específicas
 
-## 1. Objetivo
+> Documento em construção. Seções 1 e 2 concluídas. As seções 3 a 5 dependem da
+> execução dos experimentos de classificação e de instruções.
 
-A Sprint 5 terminou com um GPT treinado do zero em *The Verdict* — um corpus
-pequeno, com overfitting evidente após a época 5. A Sprint 6 muda a
-estratégia: em vez de treinar do zero, **partimos dos pesos oficiais do GPT-2**
-(treinado pela OpenAI em 1,5 bilhão de tokens da web) e adaptamos o modelo
-para duas tarefas específicas:
+## 1. Objetivo e contexto
 
-1. **Classificação** de mensagens spam/ham (Capítulo 6)
-2. **Seguir instruções** em linguagem natural (Capítulo 7)
+A Sprint 5 terminou com um resultado que à primeira vista parecia frustrante. O
+modelo treinou, a perda de validação caiu de 10,981 para 6,452 ao longo de dez
+épocas, e mesmo assim o texto gerado continuava pobre. Olhando as curvas com
+mais cuidado o motivo ficou evidente: a melhor validação aconteceu já na época
+5, com 6,087, e a partir dali só piorou, enquanto a perda de treino despencava
+para 0,420. O modelo não estava aprendendo inglês. Estava decorando *The
+Verdict*. São 5.145 tokens de texto contra 163 milhões de parâmetros, uma
+desproporção que nenhuma escolha de hiperparâmetro resolve.
 
-Essa abordagem — carregar pesos pré-treinados e ajustá-los numa tarefa menor —
-chama-se **Transfer Learning** e é a base de quase todos os LLMs modernos.
+Os capítulos 6 e 7 desfazem esse impasse, e a solução tem menos a ver com
+técnica do que com economia. Ninguém treina um modelo de linguagem do zero para
+cada tarefa. Treina-se uma vez, caro e genérico, e depois adapta-se muitas
+vezes, barato e específico. O pré-treino do GPT-2 consumiu 1,5 bilhão de tokens
+e um orçamento de computação que nenhum de nós tem. O ajuste para uma tarefa
+concreta roda em minutos numa GTX 1650.
 
 ```text
-GPT-2 (pesos OpenAI, 124M parâmetros)
-  ↓
-Carregamento tensor a tensor → GPTModel do projeto
-  ↓
-Fine-tuning para classificação          Fine-tuning para instruções
-  congelar blocos 0–10                    todos os parâmetros treináveis
-  treinar bloco 11 + classification_head  cross-entropy c/ ignore_index=-100
-  cross-entropy binária                   dataset Alpaca (instrução/entrada/saída)
-  ↓                                       ↓
-Acurácia, F1, matriz de confusão        Comparação resposta antes × depois
+Sprint 5   Texto cru → prever o próximo token → GPT treinado do zero
+           5.145 tokens de The Verdict · overfitting a partir da época 5
+                            ↓
+           (abandona-se o treino do zero; aproveita-se o que já existe)
+                            ↓
+Sprint 6   Pesos oficiais do GPT-2 small · 1,5 B tokens · 163 M parâmetros
+                            ↓
+              ┌─────────────┴─────────────┐
+              ↓                           ↓
+      Cap. 6 · Classificação       Cap. 7 · Instruções
+      troca a cabeça de saída      mantém a cabeça original
+      decide entre rótulos         aprende a obedecer comandos
 ```
 
-O código reutilizável fica em `src/finetuning/` (cumulativo, como os módulos anteriores):
+Essa bifurcação é o ponto central da sprint. As duas tarefas partem do mesmo
+modelo e do mesmo checkpoint, mas pedem coisas opostas dele. Na classificação o
+modelo deixa de gerar texto: altera-se a arquitetura na saída e congela-se quase
+tudo o que vem antes. No ajuste por instruções a arquitetura permanece intacta e
+o que muda é o comportamento, com todos os parâmetros sendo revisados para que o
+modelo entenda que um pedido deve ser atendido e não continuado.
 
-| Arquivo | Conteúdo |
-|---|---|
-| `pesos_pretrained.py` | mapeamento de tensores HuggingFace → GPTModel, verificação |
-| `classificador.py` | `GPTClassifier`, congelamento, laço de treino, métricas |
-| `dados_cls.py` | SMS Spam Collection, balanceamento, `SpamDataset` com padding |
-| `instrucoes.py` | formato Alpaca, mascaramento do prompt, padding dinâmico, laço |
+Quanto à organização do código, nada do que foi feito nas sprints anteriores
+precisou ser alterado. O pacote `src/finetuning/` apenas acrescenta, consumindo
+o `GPTModel` da Sprint 4, a atenção da Sprint 3 e o tokenizador da Sprint 2
+exatamente como estavam. Isso é consequência de o modelo ter sido construído
+como peças independentes desde o começo.
 
-## 2. Entregável 2 — Carregamento de pesos pré-treinados
+## 2. Entregável 2: carregamento de pesos pré-treinados
 
-### 2.1 O problema do mapeamento
+### 2.1 Duas arquiteturas iguais com nomes diferentes
 
-O GPT-2 oficial (HuggingFace) usa nomes de tensor diferentes dos nossos:
+O `GPTModel` construído na Sprint 4 é estruturalmente o mesmo GPT-2 small da
+OpenAI: 12 blocos, 12 cabeças de atenção, embeddings de 768 dimensões. Os pesos
+deveriam encaixar diretamente, mas não encaixam, porque cada implementação
+batizou seus tensores à sua maneira e o PyTorch identifica parâmetros por nome,
+não por posição.
 
-| HuggingFace | Nosso GPTModel |
-|---|---|
-| `transformer.wte.weight` | `embeddings.token_embedding.weight` |
-| `transformer.wpe.weight` | `embeddings.position_embedding.weight` |
-| `transformer.h.N.ln_1.weight` | `trf_blocks.N.norm1.scale` |
-| `transformer.h.N.attn.c_attn.weight` | `trf_blocks.N.att.W_query/W_key/W_value.weight` |
-| `transformer.h.N.mlp.c_fc.weight` | `trf_blocks.N.ff.layers.0.weight` |
-| `transformer.ln_f.weight` | `final_norm.scale` |
+Carregar os pesos oficiais não é chamar `load_state_dict` e pronto. É escrever
+uma tradução, tensor a tensor, entre dois vocabulários:
 
-### 2.2 Transposta dos pesos de atenção
-
-Os pesos `c_attn`, `c_proj`, `c_fc` e `c_proj` da MLP do GPT-2 original
-são **Conv1D** com shape `(in, out)`, enquanto o `nn.Linear` do PyTorch
-espera `(out, in)`. Por isso aplicamos `.T` ao copiá-los — sem isso os
-shapes bateriam mas os valores estariam errados.
-
-### 2.3 Divisão do c_attn
-
-O `c_attn` do HuggingFace concatena Query, Key e Value num único tensor
-`(emb_dim, 3 * emb_dim)`. Após a transposta fica `(3*d, d)` e dividimos:
-
-```python
-c_attn_w = sd_hf["transformer.h.N.attn.c_attn.weight"].T  # (3*d, d)
-W_query = c_attn_w[:d, :]
-W_key   = c_attn_w[d:2*d, :]
-W_value = c_attn_w[2*d:, :]
+```text
+GPT-2 HuggingFace                         GPTModel (Sprint 4)
+──────────────────────                    ────────────────────────────────────
+wte.weight              ───────────────→  embeddings.token_embedding.weight
+wpe.weight              ───────────────→  embeddings.position_embedding.weight
+h.N.ln_1.weight/bias    ───────────────→  trf_blocks.N.norm1.scale/shift
+h.N.ln_2.weight/bias    ───────────────→  trf_blocks.N.norm2.scale/shift
+h.N.attn.c_attn.weight  ──.T + fatiar──→  trf_blocks.N.att.W_query/W_key/W_value
+h.N.attn.c_proj.weight  ──.T───────────→  trf_blocks.N.att.out_proj.weight
+h.N.mlp.c_fc.weight     ──.T───────────→  trf_blocks.N.ff.layers.0.weight
+h.N.mlp.c_proj.weight   ──.T───────────→  trf_blocks.N.ff.layers.2.weight
+ln_f.weight/bias        ───────────────→  final_norm.scale/shift
+                                          148 tensores ao todo
 ```
 
-### 2.4 Diferença entre pesos aleatórios e pré-treinados
+### 2.2 A transposta, e por que ela é perigosa
 
-| | Pesos aleatórios | Pesos pré-treinados |
-|---|---|---|
-| Geração para "Every effort moves you" | texto sem sentido (tokens aleatórios) | texto em inglês fluente |
-| Perda de linguagem | ≈ ln(50257) ≈ 10,82 | ≈ 3–4 (já conhece a língua) |
-| Útil para fine-tuning? | não (precisa treinar do zero) | sim (já sabe inglês) |
+As quatro linhas marcadas com `.T` escondem a parte mais traiçoeira do capítulo.
+O GPT-2 original foi escrito com camadas `Conv1D`, que guardam os pesos no
+formato `(entrada, saída)`. O `nn.Linear` do PyTorch guarda `(saída, entrada)`,
+ou seja, a matriz transposta. Copiar sem inverter produz um modelo errado.
 
-## 3. Entregável 3 — Fine-tuning para classificação
+O que torna isso perigoso é que em boa parte das camadas do GPT-2 a entrada e a
+saída têm a mesma dimensão, de modo que a matriz é quadrada. Uma cópia sem
+transposta não levanta exceção nenhuma. O shape confere, o carregamento termina
+com sucesso, e o resultado é um modelo com os pesos embaralhados gerando texto
+ruim, sem nenhuma pista de onde está o problema. É o tipo de erro que se
+encontra por desconfiança e não por mensagem no console, e foi por isso que
+escrevemos uma função de verificação explícita, descrita na seção 2.4.
 
-### 3.1 Adaptação da arquitetura
+### 2.3 O tensor `c_attn` e a ordem Q, K, V
 
-O `GPTClassifier` substitui a `out_head` (que projeta para 50.257 tokens)
-por uma `classification_head` linear com 2 saídas (spam/ham). A previsão
-usa **apenas o último token** da sequência — ele "viu" todos os anteriores
-e sua representação resume o texto inteiro.
+O HuggingFace não guarda Query, Key e Value separados. Guarda os três empilhados
+num único tensor, por eficiência, já que uma multiplicação de matriz grande é
+mais rápida que três pequenas. Nosso `MultiHeadAttention`, escrito na Sprint 3,
+tem as três projeções como camadas distintas, então é preciso desempilhar:
 
-```
-GPT(input_ids) → (batch, num_tokens, 768)
-                → [:, -1, :]              ← último token
-                → (batch, 768)
-classification_head → (batch, 2)          ← logits de classe
-```
-
-### 3.2 Congelamento de camadas
-
-Com `n_blocos_treinaveis=1` apenas **~0,8 %** dos parâmetros são treináveis:
-
-| Componente | Treináveis? |
-|---|---|
-| Embeddings | ❌ congelado |
-| Transformer Blocks 0–10 | ❌ congelados |
-| Transformer Block 11 (último) | ✅ treinável |
-| `final_norm` | ✅ treinável |
-| `classification_head` | ✅ sempre treinável |
-
-Isso evita **catastrophic forgetting**: o modelo preserva o que aprendeu no
-pré-treino e adapta apenas as camadas necessárias para a nova tarefa.
-
-### 3.3 Dataset SMS Spam Collection
-
-- **Fonte**: UCI Machine Learning Repository (5.572 mensagens)
-- **Classes**: ham (4.825) e spam (747)
-- **Balanceamento**: undersample — mantém 747 de cada classe (1.494 total)
-- **Divisão**: 70% treino / 10% validação / 20% teste
-- **Tokenização**: BPE do GPT-2, truncado em 128 tokens
-
-### 3.4 Resultados esperados
-
-| Métrica | Antes do fine-tuning | Depois (5 épocas) |
-|---|---|---|
-| Acurácia (treino) | ≈ 50 % | ≈ 99 % |
-| Acurácia (validação) | ≈ 50 % | ≈ 96–98 % |
-| Acurácia (teste) | ≈ 50 % | ≈ 95–99 % |
-| F1-score (spam) | ≈ 0,00 | ≈ 0,95–0,99 |
-
-A acurácia inicial ≈ 50 % é esperada: a `classification_head` tem pesos
-aleatórios e o modelo adivinha. Após o fine-tuning o GPT-2 se torna um
-classificador de spam muito preciso em apenas 5 épocas — graças ao
-conhecimento linguístico trazido pelo pré-treino.
-
-## 4. Entregável 4 — Avaliação do classificador
-
-### 4.1 Métricas usadas
-
-- **Acurácia**: `corretos / total` — funciona bem porque o dataset é balanceado.
-- **Precisão**: `VP / (VP + FP)` — fração de spams identificados que são realmente spam.
-- **Revocação**: `VP / (VP + FN)` — fração dos spams reais que foram identificados.
-- **F1-score**: média harmônica de precisão e revocação — penaliza quem sacrifica uma para melhorar a outra.
-
-### 4.2 Por que F1 importa em spam?
-
-Errar um spam (FN) é irritante; classificar ham como spam (FP) pode fazer o
-usuário perder e-mails importantes. O F1 equilibra esses dois tipos de erro.
-Um classificador que chuta "ham" para tudo tem acurácia ≈ 87 % mas F1 = 0 —
-o F1 expõe esse comportamento que a acurácia esconde.
-
-## 5. Entregável 5 — Instruction Fine-Tuning
-
-### 5.1 Diferença em relação à classificação
-
-| | Classificação | Instruction FT |
-|---|---|---|
-| Cabeça de saída | `Linear(emb_dim, num_classes)` | `out_head` original (50.257 tokens) |
-| Função de perda | cross-entropy sobre classes | cross-entropy sobre tokens |
-| Dataset | rótulos binários | pares instrução/resposta |
-| Parâmetros treináveis | só último bloco + cabeça | todos (ou LoRA) |
-| O que o modelo aprende | "este texto é spam ou ham" | "dado este comando, gere esta resposta" |
-
-### 5.2 Mascaramento do prompt
-
-O modelo **não deve aprender a prever o prompt** — ele já sabe inglês e o
-formato Alpaca. Só a resposta é informativa. Por isso os targets das
-posições do prompt recebem `-100`, que o `F.cross_entropy` ignora
-automaticamente com `ignore_index=-100`.
-
-```
-Tokens: [prompt ... prompt | resposta ... resposta]
-Target: [ -100  ...  -100  |  token+1 ... token+N ]
+```text
+c_attn.weight        (768, 2304)     ← Conv1D: (entrada, saída)
+      ↓  .T
+                     (2304, 768)     ← nn.Linear: (saída, entrada)
+      ↓  fatiar em três blocos de 768 linhas
+   [   0 :  768]  →  W_query         (768, 768)
+   [ 768 : 1536]  →  W_key           (768, 768)
+   [1536 : 2304]  →  W_value         (768, 768)
 ```
 
-### 5.3 Padding dinâmico (collate function)
+A ordem não é escolha nossa, é a convenção do GPT-2. Inverter Key e Value
+geraria um modelo que calcula atenção com os papéis trocados: tecnicamente
+funcional, semanticamente destruído, e de novo sem erro algum no console.
 
-As sequências de um mesmo lote têm comprimentos diferentes. A
-`collate_instrucoes` padeia até o comprimento máximo **do lote** (não do
-dataset inteiro), mantendo o padding mínimo necessário:
+### 2.4 Verificar em vez de confiar
 
-- `input_ids` recebem `pad_id=50256` (`<|endoftext|>`)
-- `target_ids` das posições de padding recebem `-100` (ignoradas na perda)
-
-### 5.4 Resultado esperado
-
-Antes do fine-tuning o modelo gera texto fluente mas ignora a instrução.
-Após 2 épocas no dataset Alpaca (1.100 exemplos), o modelo começa a seguir
-os comandos — responde no formato esperado e aborda o tema da instrução.
-Com mais épocas e um dataset maior (como o Alpaca original com 52.000
-exemplos) a qualidade melhora muito mais.
-
-## 6. Integração com as Sprints anteriores
+Diante de dois modos de falha silenciosos, julgar o carregamento pela aparência
+do texto gerado seria arriscado. A função `verificar_mapeamento` compara seis
+tensores representativos, um de cada tipo de camada, usando `torch.allclose` com
+tolerância de 1e-5:
 
 ```
-Sprint 2: BPE tokenizer (tiktoken) ───────────────────┐
-Sprint 2: GPTDatasetV1, create_dataloader_v1          │  reutilizados
-Sprint 3: MultiHeadAttention (causal, multi-head)     │  sem alteração
-Sprint 4: GPTModel (TransformerBlock × 12)            │
-Sprint 5: generate, text_to_token_ids, get_device ────┘
-                           ↓
-Sprint 6: src/finetuning/
-  pesos_pretrained.py  → carrega GPT-2 oficial no GPTModel
-  classificador.py     → GPTClassifier (congela + classification_head)
-  dados_cls.py         → SpamDataset (trunca, padeia, balanceia)
-  instrucoes.py        → InstructionDataset (mascara prompt, padding dinâmico)
+✓ OK  token embedding
+✓ OK  positional embedding
+✓ OK  bloco 0 - norm1 scale
+✓ OK  bloco 0 - W_query weight
+✓ OK  bloco 0 - ff layers.0 weight
+✓ OK  final_norm scale
+Resultado: TODOS OK ✓
 ```
 
-Nenhum módulo anterior foi modificado — o `src/finetuning/` é puramente
-aditivo, seguindo o padrão cumulativo do projeto.
+A escolha dos seis não é aleatória. Cobre um embedding de token, um de posição,
+uma LayerNorm, uma fatia do `c_attn` (que testa transposta e fatiamento ao mesmo
+tempo), uma camada da FeedForward e a normalização final. Se algum dos quatro
+mecanismos de tradução estivesse errado, pelo menos uma dessas verificações
+falharia.
+
+### 2.5 O resultado
+
+Com o mesmo prompt, a mesma seed e os mesmos parâmetros de geração (30 tokens
+novos, temperatura 1,0, top-k 50), a diferença entre antes e depois é grande.
+
+Antes, com pesos aleatórios:
+
+> Every effort moves you 1862 Ain twelve patriarch raidsshineinse accessory
+> jelly Ridley bottom relentlesslyachiimmigrant...
+
+Depois, com os pesos do GPT-2:
+
+> Every effort moves you for the good that it already did, and it will do some
+> good." The team's chief scientist, Dr. David Stiec,
+
+Convém insistir num ponto que passa batido com facilidade: nenhum treinamento
+aconteceu entre as duas gerações. Não houve época, nem gradiente, nem
+otimizador. O código é idêntico, a arquitetura é idêntica, o procedimento de
+amostragem é idêntico. A única coisa que mudou foram os valores numéricos dentro
+dos 163 milhões de parâmetros.
+
+Isso esclarece o papel da arquitetura. Aquilo que construímos ao longo de quatro
+sprints é o recipiente: define como a informação flui, mas não contém informação
+nenhuma. O conhecimento linguístico mora inteiramente nos pesos, e eles são o
+produto caro do pré-treino. O modelo aleatório gera `1862 Ain twelve patriarch`
+porque está amostrando de uma distribuição quase uniforme sobre 50.257 tokens. O
+pré-treinado produz concordância verbal, pontuação coerente e até o início
+plausível de uma reportagem, porque aprendeu a distribuição real da língua.
+
+O checkpoint resultante, com 670 MB, fica em `data/gpt2_pretrained.pth` e é o
+ponto de partida dos entregáveis 3 a 5.

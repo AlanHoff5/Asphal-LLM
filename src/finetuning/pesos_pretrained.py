@@ -12,7 +12,7 @@
 
 # Mapeamento de nomes (HuggingFace → nosso GPTModel):
 #   transformer.wte.weight              → embeddings.token_embedding.weight
-#   transformer.wpe.weight              → embeddings.positional_embedding.weight
+#   transformer.wpe.weight              → embeddings.position_embedding.weight
 #   transformer.h.N.ln_1.{weight,bias}  → trf_blocks.N.norm1.{scale,shift}
 #   transformer.h.N.ln_2.{weight,bias}  → trf_blocks.N.norm2.{scale,shift}
 #   transformer.h.N.attn.c_attn.weight  → trf_blocks.N.att.{W_query,W_key,W_value}.weight
@@ -53,6 +53,11 @@ def carregar_pesos_gpt2(gpt_model, gpt2_model_hf):
     # -------
     # gpt_model com os pesos do GPT-2 copiados (in-place + return para encadeamento).
     sd_hf  = gpt2_model_hf.state_dict()   # pesos do HuggingFace
+    # GPT2Model devolve as chaves sem o prefixo "transformer." que o
+    # GPT2LMHeadModel usa. Normaliza para o mapeamento abaixo funcionar
+    # com os dois.
+    if "wte.weight" in sd_hf:
+        sd_hf = {f"transformer.{k}": v for k, v in sd_hf.items()}
     sd_our = gpt_model.state_dict()       # pesos do nosso modelo (aleatórios)
 
     with torch.no_grad():
@@ -61,7 +66,7 @@ def carregar_pesos_gpt2(gpt_model, gpt2_model_hf):
         sd_our["embeddings.token_embedding.weight"].copy_(
             sd_hf["transformer.wte.weight"]
         )
-        sd_our["embeddings.positional_embedding.weight"].copy_(
+        sd_our["embeddings.position_embedding.weight"].copy_(
             sd_hf["transformer.wpe.weight"]
         )
 
@@ -160,6 +165,11 @@ def verificar_mapeamento(gpt_model, gpt2_model_hf, tolerancia=1e-5):
     # Retorna True se todos passaram, False se algum falhou.
 
     sd_hf  = gpt2_model_hf.state_dict()
+    # GPT2Model devolve as chaves sem o prefixo "transformer." que o
+    # GPT2LMHeadModel usa. Normaliza para o mapeamento abaixo funcionar
+    # com os dois.
+    if "wte.weight" in sd_hf:
+        sd_hf = {f"transformer.{k}": v for k, v in sd_hf.items()}
     sd_our = gpt_model.state_dict()
     d = gpt_model.cfg["emb_dim"]
 
@@ -169,7 +179,7 @@ def verificar_mapeamento(gpt_model, gpt2_model_hf, tolerancia=1e-5):
          sd_our["embeddings.token_embedding.weight"],
          sd_hf["transformer.wte.weight"], False),
         ("positional embedding",
-         sd_our["embeddings.positional_embedding.weight"],
+         sd_our["embeddings.position_embedding.weight"],
          sd_hf["transformer.wpe.weight"], False),
         ("bloco 0 - norm1 scale",
          sd_our["trf_blocks.0.norm1.scale"],
@@ -187,7 +197,7 @@ def verificar_mapeamento(gpt_model, gpt2_model_hf, tolerancia=1e-5):
 
     todos_ok = True
     for descricao, t_nosso, t_hf, transposta in verificacoes:
-        t_ref = t_hf.T if transposta else t_hf
+        t_ref = (t_hf.T if transposta else t_hf).to(t_nosso.device)
         ok = torch.allclose(t_nosso, t_ref, atol=tolerancia)
         status = "✓ OK" if ok else "✗ ERRO"
         if not ok:

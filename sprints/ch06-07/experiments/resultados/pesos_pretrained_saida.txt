@@ -1,0 +1,45 @@
+============================================================
+1. MODELO COM PESOS ALEATÓRIOS
+============================================================
+Prompt : Every effort moves you
+Gerado : Every effort moves you 1862 Ain twelve patriarch raidsshineinse accessory jelly Ridley bottom relentlesslyachiimmigrantundred plainored Burger mot persuaded coordinating Dependazeera lucid Henderson vir dise Jerosterone touches
+
+============================================================
+2. CARREGANDO PESOS PRÉ-TREINADOS
+============================================================
+Baixando pesos do 'gpt2' via HuggingFace...
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]Loading weights: 100%|██████████| 148/148 [00:00<00:00, 3864.03it/s]
+Download concluído.
+
+3. VERIFICAÇÃO DO MAPEAMENTO
+----------------------------------------
+  ✓ OK  token embedding
+  ✓ OK  positional embedding
+  ✓ OK  bloco 0 - norm1 scale
+  ✓ OK  bloco 0 - W_query weight
+  ✓ OK  bloco 0 - ff layers.0 weight
+  ✓ OK  final_norm scale
+Resultado: TODOS OK ✓
+
+============================================================
+4. MODELO COM PESOS PRÉ-TREINADOS
+============================================================
+Prompt : Every effort moves you
+Gerado : Every effort moves you for the good that it already did, and it will do some good."
+
+The team's chief scientist, Dr. David Stiec,
+
+============================================================
+5. COMPARAÇÃO
+============================================================
+Pesos aleatórios : Every effort moves you 1862 Ain twelve patriarch raidsshineinse accessory jelly Ridley bottom relentlesslyachiimmigrantundred plainored Burger mot persuaded coordinating Dependazeera lucid Henderson vir dise Jerosterone touches
+Pesos pré-trein. : Every effort moves you for the good that it already did, and it will do some good."
+
+The team's chief scientist, Dr. David Stiec,
+
+Observação: o modelo pré-treinado gera texto em inglês fluente porque
+já aprendeu padrões linguísticos em 1,5 B tokens de texto da web.
+O modelo aleatório não sabe nada — cada token é um chute.
+
+Modelo salvo em: /home/alanhoffmann/Documents/UNOESC/FASE6/InteligenciaArtificial_e_SistemasInteligentes/Asphal-LLM/data/gpt2_pretrained.pth
+Tamanho: 670.0 MB

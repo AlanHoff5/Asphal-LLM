@@ -60,3 +60,7 @@ def diagnostico_gpu():
 if __name__ == "__main__":
     # python -m src.training.dispositivo
     print(diagnostico_gpu())
+
+
+# Apelido em ingles, usado pelos scripts do Cap. 6-7 e pelo notebook do Cap. 5.
+get_device = escolher_dispositivo
