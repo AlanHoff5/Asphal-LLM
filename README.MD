@@ -51,14 +51,14 @@ LLM fica em [`src/`](src/).
 
 | Título do capítulo | Código principal (acesso rápido) | Todo o código + material extra |
 |--------------------|----------------------------------|--------------------------------|
-| Preparação do ambiente | - [requirements.txt](requirements.txt)<br>- [test_ambiente_pytorch.py](sprints/ch01/tests/test_ambiente_pytorch.py) | [./sprints/ch01](sprints/ch01/) |
-| ✅ Cap. 1: Entendendo os Large Language Models | - [Glossário do Cap. 1](sprints/ch01/glossario/)<br>- [mapa_conceitual_gpt.md](sprints/ch01/mapa_conceitual_gpt.md) | [./sprints/ch01](sprints/ch01/) |
+| Preparação do ambiente | - [requirements.txt](requirements.txt)<br>- [test_ambiente_pytorch.py](sprints/ch00-01/tests/test_ambiente_pytorch.py) | [./sprints/ch01](sprints/ch00-01/) |
+| ✅ Cap. 1: Entendendo os Large Language Models | - [Glossário do Cap. 1](sprints/ch00-01/glossario/)<br>- [mapa_conceitual_gpt.md](sprints/ch00-01/mapa_conceitual_gpt.md) | [./sprints/ch01](sprints/ch00-01/) |
 | ✅ Cap. 2: Trabalhando com dados de texto | - [Notebook do Cap. 2](sprints/ch02/notebooks/ch02.ipynb)<br>- [fluxo_sprint2.py](sprints/ch02/experiments/fluxo_sprint2.py) (resumo)<br>- [src/data/](src/data/) | [./sprints/ch02](sprints/ch02/) |
 | ✅ Cap. 3: Implementando mecanismos de atenção | - [ch03.ipynb](sprints/ch03/notebooks/ch03.ipynb)<br>- [fluxo_sprint3.py](sprints/ch03/experiments/fluxo_sprint3.py) (resumo)<br>- [src/attention/](src/attention/) | [./sprints/ch03](sprints/ch03/) |
 | ✅ Cap. 4: Implementando um modelo GPT do zero | - [ch04.ipynb](sprints/ch04/notebooks/ch04.ipynb)<br>- [fluxo_sprint4.py](sprints/ch04/experiments/fluxo_sprint4.py) (resumo)<br>- [src/model/](src/model/) | [./sprints/ch04](sprints/ch04/) |
 | ✅ Cap. 5: Pré-treinamento em dados não rotulados | - [treino_modelo.py](sprints/ch05/experiments/treino_modelo.py)<br>- [estrategias_geracao.py](sprints/ch05/experiments/estrategias_geracao.py)<br>- [src/training/](src/training/) | [./sprints/ch05](sprints/ch05/) |
-| ✅ Cap. 6: Fine-tuning para classificação de texto | - [ch06.ipynb](sprints/ch06/notebooks/ch06.ipynb)<br>- [classificacao.py](sprints/ch06/experiments/classificacao.py)<br>- [src/finetuning/](src/finetuning/) | [./sprints/ch06](sprints/ch06/) |
-| ✅ Cap. 7: Fine-tuning para seguir instruções | - [instrucoes.py](sprints/ch06/experiments/instrucoes.py)<br>- [src/finetuning/instrucoes.py](src/finetuning/instrucoes.py) | [./sprints/ch06](sprints/ch06/) |
+| ✅ Cap. 6: Fine-tuning para classificação de texto | - [ch06.ipynb](sprints/ch06-07/notebooks/ch06.ipynb)<br>- [classificacao.py](sprints/ch06-07/experiments/classificacao.py)<br>- [src/finetuning/](src/finetuning/) | [./sprints/ch06](sprints/ch06-07/) |
+| ✅ Cap. 7: Fine-tuning para seguir instruções | - [instrucoes.py](sprints/ch06-07/experiments/instrucoes.py)<br>- [src/finetuning/instrucoes.py](src/finetuning/instrucoes.py) | [./sprints/ch06](sprints/ch06-07/) |
 
 <br>
 
@@ -143,7 +143,7 @@ python -m src.training.dispositivo
 
 ```powershell
 # Validar o ambiente (PyTorch + GPU, se houver)
-python -m pytest sprints/ch01/tests/ -v -s
+python -m pytest sprints/ch00-01/tests/ -v -s
 
 # Executar todos os testes do projeto (use -s para ver os prints demonstrativos)
 python -m pytest -v
@@ -158,9 +158,9 @@ python sprints/ch05/experiments/treino_modelo.py
 python sprints/ch05/experiments/estrategias_geracao.py
 
 # Capítulo 6-7: fine-tuning (requer internet na 1ª execução + pip install transformers)
-python sprints/ch06/experiments/carregar_pesos_pretrained.py
-python sprints/ch06/experiments/classificacao.py
-python sprints/ch06/experiments/instrucoes.py
+python sprints/ch06-07/experiments/carregar_pesos_pretrained.py
+python sprints/ch06-07/experiments/classificacao.py
+python sprints/ch06-07/experiments/instrucoes.py
 ```
 
 Os testes de cada capítulo ficam na respectiva pasta em `sprints/`. O `pytest`, rodado a
@@ -174,7 +174,7 @@ em qualquer subpasta.
 O código roda em um notebook comum, **sem precisar de GPU**. Se houver uma placa de
 vídeo, ela é usada automaticamente.
 
-O teste [`test_ambiente_pytorch.py`](sprints/ch01/tests/test_ambiente_pytorch.py)
+O teste [`test_ambiente_pytorch.py`](sprints/ch00-01/tests/test_ambiente_pytorch.py)
 detecta NVIDIA (CUDA), AMD (ROCm) ou Apple Silicon (MPS) e, se não houver GPU, cai para
 a CPU sem falhar. Quando existe GPU, ele executa operações reais nela (não apenas
 `is_available()`), seguindo o mesmo `torch.device` dinâmico que o livro usa a partir do

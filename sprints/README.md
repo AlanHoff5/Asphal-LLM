@@ -24,7 +24,7 @@ flowchart LR
 
 | Cap. | Sprint | Tema | Módulo em `src/` | Testes | Status |
 |---|---|---|---|---:|---|
-| [1](ch01/) | 0 + 1 | Ambiente e introdução aos LLMs | n/a | 4 | ✅ |
+| [1](ch00-01/) | 0 + 1 | Ambiente e introdução aos LLMs | n/a | 4 | ✅ |
 | [2](ch02/) | 2 | Tokenização, embeddings e DataLoader | [`data/`](../src/data/) | 17 | ✅ |
 | [3](ch03/) | 3 | Self, causal e multi-head attention | [`attention/`](../src/attention/) | 17 | ✅ |
 | [4](ch04/) | 4 | Transformer Block, GPTModel e geração | [`model/`](../src/model/) | 40 | ✅ |
@@ -37,14 +37,14 @@ rodar.
 <details>
 <summary><b>Cap. 1</b> · Ambiente PyTorch e GPU</summary>
 
-- **Entregáveis:** [glossário](ch01/glossario/ch01.md),
-  [mapa conceitual](ch01/mapa_conceitual_gpt.md),
-  [teste do ambiente](ch01/tests/test_ambiente_pytorch.py)
+- **Entregáveis:** [glossário](ch00-01/glossario/ch01.md),
+  [mapa conceitual](ch00-01/mapa_conceitual_gpt.md),
+  [teste do ambiente](ch00-01/tests/test_ambiente_pytorch.py)
 - **Resultado:** detecção de dispositivo CUDA, ROCm, MPS ou CPU, com
   operações reais na GPU quando ela existe.
 
 ```powershell
-python -m pytest sprints/ch01/tests/ -v -s
+python -m pytest sprints/ch00-01/tests/ -v -s
 ```
 
 </details>
@@ -54,7 +54,7 @@ python -m pytest sprints/ch01/tests/ -v -s
 
 - **Entregáveis:** [glossário](ch02/glossario/ch02.md),
   [análise](ch02/docs/sprint2_analise.md),
-  [notebook](ch02/notebooks/InteligenciaArtificial_SistemasInteligentes.ipynb),
+  [notebook](ch02/notebooks/ch02.ipynb),
   [fluxo](ch02/experiments/fluxo_sprint2.py)
 - **Implementação:** `SimpleTokenizerV2`, BPE (`tiktoken`), `GPTDatasetV1`
   (pares entrada/alvo por janela deslizante), `create_dataloader_v1`,
