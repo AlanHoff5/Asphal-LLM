@@ -107,10 +107,10 @@ def test_acuracia_zero():
 
 
 def test_balancear_classes():
-    dados = [("spam1", 1)] * 10 + [("ham1", 0)] * 100
+    dados = [(1, "spam1")] * 10 + [(0, "ham1")] * 100
     balanceados = balancear_classes(dados)
-    n_spam = sum(1 for _, r in balanceados if r == 1)
-    n_ham = sum(1 for _, r in balanceados if r == 0)
+    n_spam = sum(1 for r, _ in balanceados if r == 1)
+    n_ham = sum(1 for r, _ in balanceados if r == 0)
     assert n_spam == n_ham
 
 
@@ -139,7 +139,7 @@ def test_dividir_sem_overlap():
 
 
 def test_spam_dataset_tokens(tokenizer):
-    dados = [("hello world", 0), ("buy now", 1)]
+    dados = [(0, "hello world"), (1, "buy now")]
     ds = SpamDataset(dados, tokenizer, max_length=8, padding=True)
     ids, rotulo = ds[0]
     assert ids.shape == (8,)
@@ -147,7 +147,7 @@ def test_spam_dataset_tokens(tokenizer):
 
 
 def test_spam_dataset_padding(tokenizer):
-    dados = [("hi", 0), ("hello beautiful world today", 1)]
+    dados = [(0, "hi"), (1, "hello beautiful world today")]
     ds = SpamDataset(dados, tokenizer, max_length=10, padding=True)
     ids0, _ = ds[0]
     # tokens curtos devem ser preenchidos com PAD_ID=50256
@@ -156,7 +156,7 @@ def test_spam_dataset_padding(tokenizer):
 
 def test_spam_dataset_trunca(tokenizer):
     texto_longo = "word " * 50
-    dados = [(texto_longo, 0)]
+    dados = [(0, texto_longo)]
     ds = SpamDataset(dados, tokenizer, max_length=8, padding=False)
     ids, _ = ds[0]
     assert ids.shape == (8,)
