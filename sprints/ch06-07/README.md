@@ -18,10 +18,10 @@ flowchart LR
 ## Estrutura
 
 ```
-ch06/
+ch06-07/
 ├── README.md
 ├── glossario/ch06.md                         # 17 termos (14 obrigatórios + 3)
-├── docs/sprint6_analise.md                   # análise técnica dos entregáveis
+├── docs/sprint06-07_analise.md                   # análise técnica dos entregáveis
 ├── experiments/
 │   ├── carregar_pesos_pretrained.py          # E2: carrega GPT-2 e compara geração
 │   ├── classificacao.py                      # E3+E4: fine-tuning spam + avaliação
@@ -44,16 +44,16 @@ O código reutilizável fica em [`src/finetuning/`](../../src/finetuning/):
 
 ```bash
 # Testes
-python -m pytest sprints/ch06/tests/ -v
+python -m pytest sprints/ch06-07/tests/ -v
 
 # E2 — carrega pesos do GPT-2 e salva checkpoint (~500 MB, requer internet)
-python sprints/ch06/experiments/carregar_pesos_pretrained.py
+python sprints/ch06-07/experiments/carregar_pesos_pretrained.py
 
 # E3+E4 — fine-tuning spam/ham + acurácia e F1 (requer gpt2_pretrained.pth)
-python sprints/ch06/experiments/classificacao.py
+python sprints/ch06-07/experiments/classificacao.py
 
 # E5 — instruction fine-tuning Alpaca (requer gpt2_pretrained.pth)
-python sprints/ch06/experiments/instrucoes.py
+python sprints/ch06-07/experiments/instrucoes.py
 ```
 
 > Pré-requisito: `pip install transformers`  
@@ -61,14 +61,14 @@ python sprints/ch06/experiments/instrucoes.py
 
 ## Principais resultados
 
-| Entregável | Resultado esperado |
+| Entregável | Resultado obtido |
 |---|---|
 | Pesos aleatórios vs pré-treinados | texto incoerente → inglês fluente |
-| Acurácia antes do fine-tuning | ≈ 50 % (classification head aleatória) |
-| Acurácia depois (5 épocas, spam) | ≈ 95–99 % no teste |
-| F1-score (spam) | ≈ 0,95–0,99 |
+| Acurácia antes do fine-tuning | 0,515 no teste (classification head aleatória) |
+| Acurácia depois (5 épocas, spam) | 0,977 no teste |
+| F1-score (spam) | 0,976 (precisão 0,960, revocação 0,993) |
 | Instruction FT (antes) | resposta fora do contexto da instrução |
-| Instruction FT (depois, 2 épocas) | resposta coerente com a instrução |
+| Instruction FT (depois, 2 épocas) | perda de validação 1,927 → 1,504; formato aprendido, respostas repetitivas |
 
 <details>
 <summary>Estratégia de congelamento de camadas</summary>
@@ -80,7 +80,7 @@ parâmetros do GPT e descongela apenas:
 - `final_norm` (LayerNorm final)
 - `classification_head` (camada linear adicionada — sempre treinável)
 
-Com `n_blocos_treinaveis=1` e o GPT-2 124M, apenas **~0,8 %** dos
+Com `n_blocos_treinaveis=1` e o GPT-2 124M, apenas **4,3 %** dos
 parâmetros são treináveis. Isso reduz o custo de memória e evita
 *catastrophic forgetting* — o modelo esquece menos o que aprendeu no
 pré-treino.
@@ -131,4 +131,4 @@ só aprende a prever os tokens da **resposta**.
 | `test_finetuning.py` | 10 |
 | **Total** | **10** |
 
-Análise completa e discussão → [`docs/sprint6_analise.md`](docs/sprint6_analise.md)
+Análise completa e discussão → [`docs/sprint06-07_analise.md`](docs/sprint06-07_analise.md)
