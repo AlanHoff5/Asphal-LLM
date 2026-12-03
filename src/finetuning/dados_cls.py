@@ -20,6 +20,7 @@
 #   https://archive.ics.uci.edu/ml/machine-learning-databases/00228/smsspamcollection.zip
 
 
+import random
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -79,7 +80,7 @@ def carregar_spam_df(caminho: Path):
     return dados
 
 
-def balancear_classes(dados):
+def balancear_classes(dados, seed=123):
     # Equaliza o número de exemplos por classe (undersample da maioria).
 
     # Retorna uma lista balanceada embaralhada de forma determinística.
@@ -88,7 +89,14 @@ def balancear_classes(dados):
     n    = min(len(spam), len(ham))
     # Pega os primeiros n de cada (order natural do arquivo — sem shuffle aqui;
     # o DataLoader de treino faz o shuffle depois)
-    return spam[:n] + ham[:n]
+    # Amostra aleatoria das duas classes e embaralha ANTES da divisao.
+    # Sem o embaralhamento a lista sai como [todos spam][todos ham] e o
+    # corte sequencial de dividir_treino_val_teste manda todo o spam para
+    # o treino, deixando validacao e teste com uma classe so.
+    rng = random.Random(seed)
+    balanceado = rng.sample(spam, n) + rng.sample(ham, n)
+    rng.shuffle(balanceado)
+    return balanceado
 
 
 def dividir_treino_val_teste(dados, train_frac=0.70, val_frac=0.10):

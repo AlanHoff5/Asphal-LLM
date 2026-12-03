@@ -1,0 +1,121 @@
+============================================================
+1. PREPARANDO O DATASET DE INSTRUÇÕES
+============================================================
+Dataset já existe: /home/alanhoffmann/Documents/UNOESC/FASE6/InteligenciaArtificial_e_SistemasInteligentes/Asphal-LLM/data/instruction-data.json
+Total de exemplos : 1100
+Treino            : 935
+Validação         : 165
+
+Exemplo de prompt formatado:
+----------------------------------------
+Below is an instruction that describes a task, paired with an input that provides further context. Write a response that appropriately completes the request.
+
+### Instruction:
+Evaluate the following phrase by transforming it into the spelling given.
+
+### Input:
+freind --> friend
+
+### Response:
+
+Resposta esperada: The spelling of the given phrase "freind" is incorrect, the correct spelling is "friend".
+
+Lotes de treino   : 468
+Lotes de validação: 83
+
+============================================================
+2. CARREGANDO MODELO PRÉ-TREINADO
+============================================================
+Parâmetros: 163,037,184
+
+============================================================
+3. GERAÇÃO ANTES DO FINE-TUNING
+============================================================
+Instrução: Evaluate the following phrase by transforming it into the spelling given.
+Entrada  : freind --> friend
+Esperado : The spelling of the given phrase "freind" is incorrect, the correct spelling is "friend".
+Gerado   : 
+friend --> freind
+
+### Output:
+
+freind --> friend
+
+### Example:
+
+<!-- Example: Freind -->
+
+#include <math.h>
+
+// <summary>
+
+// Input:
+
+============================================================
+4. FINE-TUNING PARA INSTRUÇÕES
+============================================================
+Ep 1 Step 00050 | Loss treino 2.463 val 1.927
+Ep 1 Step 00100 | Loss treino 0.752 val 1.868
+Ep 1 Step 00150 | Loss treino 1.001 val 1.861
+Ep 1 Step 00200 | Loss treino 1.566 val 1.846
+Ep 1 Step 00250 | Loss treino 1.026 val 1.747
+Ep 1 Step 00300 | Loss treino 1.438 val 1.650
+Ep 1 Step 00350 | Loss treino 1.130 val 1.704
+Ep 1 Step 00400 | Loss treino 2.209 val 1.687
+Ep 1 Step 00450 | Loss treino 1.066 val 1.665
+   Exemplo época 1: ...Friend. Freind. Friend.
+The spelling of the phrase "freind" is "friend".
+The spelling of the phrase "friend" is "friend"
+Ep 2 Step 00500 | Loss treino 0.288 val 1.597
+Ep 2 Step 00550 | Loss treino 1.075 val 1.555
+Ep 2 Step 00600 | Loss treino 0.479 val 1.522
+Ep 2 Step 00650 | Loss treino 1.252 val 1.622
+Ep 2 Step 00700 | Loss treino 0.983 val 1.545
+Ep 2 Step 00750 | Loss treino 0.568 val 1.639
+Ep 2 Step 00800 | Loss treino 0.955 val 1.504
+Ep 2 Step 00850 | Loss treino 1.570 val 1.540
+Ep 2 Step 00900 | Loss treino 0.966 val 1.622
+   Exemplo época 2: ...The spelling of the phrase "Freind" is correct. The correct spelling is "Friend". The correct spelling is "Friend." The 
+
+============================================================
+5. GERAÇÃO DEPOIS DO FINE-TUNING
+============================================================
+Instrução : Evaluate the following phrase by transforming it into the spelling given.
+Entrada   : freind --> friend
+Esperado  : The spelling of the given phrase "freind" is incorrect, the correct spelling is "friend".
+Antes FT  : 
+friend --> freind
+
+### Output:
+
+freind --> friend
+
+### Example:
+
+<!-- Example: Freind -->
+
+#include <math.h>
+
+// <summary>
+
+// Input:
+Depois FT : The spelling of the correct spelling is incorrect. The correct spelling is: freind. The correct spelling is: friend. The incorrect spelling is: friend.
+The correct spelling is: friend. The correct spe
+
+Exemplos adicionais:
+
+  Instrução: What is the contraction for "will not"?
+  Esperado : The contraction for "will not" is "won't".
+  Gerado   : The contraction for "will not" is "will not." The contraction for "will not" is "won't." The contraction for "won't" is "won't." The contraction for "won't" is "won't." The contraction for "won't" is 
+
+  Instrução: Rewrite the following sentence to remove redundancy.
+  Esperado : The fact is that he was late.
+  Gerado   : He was late.
+The fact is that he was late.
+He was late to the party.
+The fact is that he was late to the party.
+He was late to the party.
+The fact is that he was late to the party.
+He was late to the 
+
+Resultados salvos em: /home/alanhoffmann/Documents/UNOESC/FASE6/InteligenciaArtificial_e_SistemasInteligentes/Asphal-LLM/sprints/ch06-07/experiments/resultados/instrucoes_resultados.json

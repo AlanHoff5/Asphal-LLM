@@ -152,7 +152,7 @@ class InstructionDataset(Dataset):
             target_ids = ids_completo[1:]    # todos menos o primeiro
 
             # Mascara os tokens do prompt nos targets
-            n_prompt = min(len(ids_prompt), len(target_ids))
+            n_prompt = min(len(ids_prompt) - 1, len(target_ids))
             target_ids_mascarados = (
                 [self.IGNORE_INDEX] * n_prompt
                 + target_ids[n_prompt:]

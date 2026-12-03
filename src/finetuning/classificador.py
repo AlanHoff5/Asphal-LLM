@@ -68,7 +68,13 @@ class GPTClassifier(nn.Module):
 
     def forward(self, input_ids):
         # input_ids: (batch, num_tokens)
-        x = self.gpt(input_ids)             # (batch, num_tokens, emb_dim)
+        # Percorre o GPT ate a final_norm, SEM passar pela out_head: ela
+        # projetaria para vocab_size (50.257), e a classification_head
+        # espera emb_dim (768).
+        x = self.gpt.embeddings(input_ids)  # (batch, num_tokens, emb_dim)
+        x = self.gpt.drop_emb(x)
+        x = self.gpt.trf_blocks(x)          # (batch, num_tokens, emb_dim)
+        x = self.gpt.final_norm(x)          # (batch, num_tokens, emb_dim)
         # Pega a representação do ÚLTIMO token
         ultimo = x[:, -1, :]                # (batch, emb_dim)
         logits = self.classification_head(ultimo)  # (batch, num_classes)

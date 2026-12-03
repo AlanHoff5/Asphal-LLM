@@ -50,10 +50,10 @@ RESULTADO.parent.mkdir(parents=True, exist_ok=True)
 CFG_GPT2 = dict(GPT_CONFIG_124M)
 CFG_GPT2["qkv_bias"] = True
 
-BATCH_SIZE    = 4
+BATCH_SIZE    = 2
 NUM_EPOCHS    = 2       # 2 épocas já mostram melhora visível; mais = mais tempo
 LEARNING_RATE = 5e-5
-MAX_LENGTH    = 512     # trunca prompts longos
+MAX_LENGTH    = 256     # trunca prompts longos
 
 # --------------------------
 # 1. Dataset de instruções |
@@ -154,7 +154,7 @@ print("=" * 60)
 print("4. FINE-TUNING PARA INSTRUÇÕES")
 print("=" * 60)
 
-optimizer = torch.optim.AdamW(modelo.parameters(), lr=LEARNING_RATE, weight_decay=0.1)
+optimizer = torch.optim.AdamW(modelo.parameters(), lr=LEARNING_RATE, weight_decay=0.1, foreach=False)
 
 historico = treinar_instrucoes(
     model=modelo,

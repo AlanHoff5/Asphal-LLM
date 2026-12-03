@@ -1,0 +1,54 @@
+============================================================
+1. PREPARANDO O DATASET
+============================================================
+Dataset já existe: /home/alanhoffmann/Documents/UNOESC/FASE6/InteligenciaArtificial_e_SistemasInteligentes/Asphal-LLM/data/SMSSpamCollection
+Total (balanceado): 1494  |  spam: 747  ham: 747
+Treino: 1045  Validação: 150  Teste: 299
+
+============================================================
+2. CONSTRUINDO O CLASSIFICADOR
+============================================================
+Parâmetros treináveis : 7,090,946  (4.3% do total)
+Parâmetros congelados : 155,947,776
+
+============================================================
+3. BASELINE (antes do fine-tuning)
+============================================================
+Acurácia treino   : 0.494
+Acurácia validação: 0.513
+Acurácia teste    : 0.515
+(≈ 0.50 é o esperado — a classification_head ainda é aleatória)
+
+============================================================
+4. FINE-TUNING
+============================================================
+Ep 1 Step 00050 | Loss treino 0.773 val 0.704 | Acc treino 0.500 val 0.513
+Ep 1 Step 00100 | Loss treino 0.746 val 0.660 | Acc treino 0.500 val 0.513
+Ep 2 Step 00150 | Loss treino 0.664 val 0.592 | Acc treino 0.625 val 0.820
+Ep 2 Step 00200 | Loss treino 0.511 val 0.494 | Acc treino 0.875 val 0.913
+Ep 2 Step 00250 | Loss treino 0.375 val 0.296 | Acc treino 1.000 val 0.927
+Ep 3 Step 00300 | Loss treino 0.046 val 0.147 | Acc treino 1.000 val 0.953
+Ep 3 Step 00350 | Loss treino 0.014 val 0.123 | Acc treino 1.000 val 0.960
+Ep 4 Step 00400 | Loss treino 0.040 val 0.111 | Acc treino 1.000 val 0.967
+Ep 4 Step 00450 | Loss treino 0.029 val 0.099 | Acc treino 1.000 val 0.967
+Ep 4 Step 00500 | Loss treino 0.005 val 0.083 | Acc treino 1.000 val 0.980
+Ep 5 Step 00550 | Loss treino 0.012 val 0.099 | Acc treino 1.000 val 0.960
+Ep 5 Step 00600 | Loss treino 0.022 val 0.115 | Acc treino 1.000 val 0.960
+Ep 5 Step 00650 | Loss treino 0.006 val 0.082 | Acc treino 1.000 val 0.980
+
+============================================================
+5. AVALIAÇÃO FINAL (Entregável 4)
+============================================================
+Acurácia  treino   : 0.494 → 0.980
+Acurácia  validação: 0.513    → 0.980
+Acurácia  teste    : 0.515  → 0.977
+
+Precisão  (teste)  : 0.960
+Revocação (teste)  : 0.993
+F1-score  (teste)  : 0.976
+
+Matriz de confusão (teste):
+  VP=144  FP=6
+  FN=1  VN=148
+
+Resultados salvos em: /home/alanhoffmann/Documents/UNOESC/FASE6/InteligenciaArtificial_e_SistemasInteligentes/Asphal-LLM/sprints/ch06-07/experiments/resultados/classificacao_resultados.json

@@ -1,0 +1,80 @@
+{
+  "config": {
+    "num_epochs": 2,
+    "batch_size": 2,
+    "learning_rate": 5e-05,
+    "max_length": 256,
+    "n_treino": 935,
+    "n_val": 165
+  },
+  "antes_finetuning": {
+    "instrucao": "Evaluate the following phrase by transforming it into the spelling given.",
+    "resposta_esperada": "The spelling of the given phrase \"freind\" is incorrect, the correct spelling is \"friend\".",
+    "resposta_gerada": "\nfriend --> freind\n\n### Output:\n\nfreind --> friend\n\n### Example:\n\n<!-- Example: Freind -->\n\n#include <math.h>\n\n// <summary>\n\n// Input:"
+  },
+  "depois_finetuning": {
+    "instrucao": "Evaluate the following phrase by transforming it into the spelling given.",
+    "resposta_esperada": "The spelling of the given phrase \"freind\" is incorrect, the correct spelling is \"friend\".",
+    "resposta_gerada": "The spelling of the correct spelling is incorrect. The correct spelling is: freind. The correct spelling is: friend. The incorrect spelling is: friend.\nThe correct spelling is: friend. The correct spelling is: friend. The correct spelling is"
+  },
+  "historico_steps": [
+    50,
+    100,
+    150,
+    200,
+    250,
+    300,
+    350,
+    400,
+    450,
+    500,
+    550,
+    600,
+    650,
+    700,
+    750,
+    800,
+    850,
+    900
+  ],
+  "historico_train_loss": [
+    2.4631636142730713,
+    0.7522063851356506,
+    1.0005691051483154,
+    1.5660837888717651,
+    1.026328206062317,
+    1.4375689029693604,
+    1.1295750141143799,
+    2.208742380142212,
+    1.066020131111145,
+    0.28822433948516846,
+    1.07515549659729,
+    0.47877442836761475,
+    1.251630187034607,
+    0.9833633303642273,
+    0.5680919289588928,
+    0.9553138613700867,
+    1.5704336166381836,
+    0.9659718871116638
+  ],
+  "historico_val_loss": [
+    1.9269449949264525,
+    1.8681819677352904,
+    1.861052119731903,
+    1.845701515674591,
+    1.7465903282165527,
+    1.6496870636940002,
+    1.7041578769683838,
+    1.686822485923767,
+    1.6653488278388977,
+    1.5966158866882325,
+    1.555014932155609,
+    1.5222964882850647,
+    1.6215853452682496,
+    1.5453960180282593,
+    1.638892114162445,
+    1.5039641618728639,
+    1.5395328402519226,
+    1.6223602533340453
+  ]
+}
